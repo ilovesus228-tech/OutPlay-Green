@@ -8,7 +8,7 @@
   const retryKey='station-update:'+location.origin+location.pathname;
   const scrollKey=retryKey+':scroll';
   const refreshParam='__station_build';
-  let inFlight=false,nextAllowed=0,lastAttempt='',lastAt=0;
+  let redirecting=false,inFlight=false,nextAllowed=0,lastAttempt='',lastAt=0;
   let previous=null;
   try{
     previous=JSON.parse(sessionStorage.getItem(scrollKey)||'null');
@@ -41,15 +41,17 @@
       !active?.matches('input,textarea,select,[contenteditable="true"]');
   }
   async function check(){
-    if(inFlight||!canRefresh()||Date.now()<nextAllowed)return;
+    if(inFlight||!canRefresh()||Date.now()<nextAllowed){if(!inFlight&&!redirecting)window.revealPage?.();return}
     nextAllowed=Date.now()+4000;
     inFlight=true;
     try{
       const url=new URL(manifest);
       url.searchParams.set('_',Date.now().toString(36));
-      const response=await fetch(url,{cache:'no-store',credentials:'same-origin'});
-      if(!response.ok)return;
-      const {version}=await response.json();
+      const initial=window.firstBuildCheck;
+      window.firstBuildCheck=null;
+      const data=await (initial||fetch(url,{cache:'no-store',credentials:'same-origin'}).then(r=>r.ok?r.json():null));
+      if(!data)return;
+      const {version}=data;
       if(typeof version!=='string'||!/^[a-zA-Z0-9_-]{1,90}$/.test(version)||version===current||!canRefresh())return;
       // CDN propagation may briefly expose the new manifest before its HTML.
       // Avoid reload loops, and retry after a minute if that happens.
@@ -61,10 +63,10 @@
       }catch{}
       const fresh=new URL(location.href);
       fresh.searchParams.set(refreshParam,version+'-'+lastAt.toString(36));
-      location.replace(fresh.href);
+      location.replace(fresh.href);redirecting=true;
     }catch{
       // Offline or an unavailable manifest must never block the current site.
-    }finally{inFlight=false}
+    }finally{inFlight=false;if(!redirecting)window.revealPage?.()}
   }
   check();
   setInterval(check,30000);

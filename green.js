@@ -25,11 +25,29 @@ $('#minus').onclick=()=>{n=Math.max(1,n-1);update()};$('#plus').onclick=()=>{n++
 let hero=0,photo=0
 function fade(el){if(!matchMedia('(prefers-reduced-motion: reduce)').matches)el.animate([{opacity:.32},{opacity:1}],{duration:420})}
 const pics=[2,5,1,6,7,3],labels=['Игровой зал','Игровые места','Системные блоки','Клавиатура и мышь','За игрой','Вход в клуб']
-function change(step){fade($('#scene'));hero=(hero+step+4)%4;$('#scene').src='photo-'+[1,5,7,2][hero]+'.webp';$('#scene').alt=labels[[2,1,4,0][hero]];$('#counter').textContent='0'+(hero+1)+' / 04'}
-$('#prev').onclick=()=>change(-1);$('#next').onclick=()=>change(1)
+let switching=false
+async function cycleScene(){
+ const current=$('#scene')
+ if(switching||document.hidden||current.getBoundingClientRect().bottom<=0)return
+ switching=true
+ const overlay=new Image()
+ try{
+  hero=(hero+1)%4
+  overlay.src='photo-'+[1,5,7,2][hero]+'.webp'
+  await overlay.decode()
+  overlay.alt=''
+  overlay.style.cssText='position:absolute;inset:auto;left:'+current.offsetLeft+'px;top:'+current.offsetTop+'px;width:'+current.offsetWidth+'px;height:'+current.offsetHeight+'px;object-position:'+getComputedStyle(current).objectPosition+';scale:1.05;translate:'+current.style.translate
+  current.after(overlay)
+  if(!matchMedia('(prefers-reduced-motion: reduce)').matches)await overlay.animate([{opacity:0},{opacity:1}],{duration:1150,easing:'ease-in-out'}).finished
+  current.src=overlay.src
+  current.alt=labels[[2,1,4,0][hero]]
+  await current.decode()
+ }catch{}finally{overlay.remove();switching=false}
+}
+setInterval(cycleScene,6000)
 function show(step){photo=(photo+step+6)%6;$('.photos').replaceChildren()
 for(let i=0;i<3;i++){const j=(photo+i)%6,b=document.createElement('button'),img=new Image();img.src='photo-'+pics[j]+'.webp';img.alt=labels[j];b.append(img);$('.photos').append(b);b.onclick=()=>{view(j);$('dialog').showModal()}}
-$('#caption').textContent='0'+(photo+1)+' / 06　'+labels[photo]}
+$('#caption').textContent=labels[photo]}
 $('#back').onclick=()=>show(-1);$('#forward').onclick=()=>show(1);show(0)
 let current=0
 function view(i){current=(i+6)%6;const img=$('dialog img');img.src='photo-'+pics[current]+'.webp';img.alt=labels[current];$('.viewer span').textContent=labels[current];fade(img)}
@@ -119,4 +137,4 @@ function swipe(el,move){
  if(Math.abs(dx)>55&&Math.abs(dx)>Math.abs(dy)*1.6)move(-Math.sign(dx))
  start=null},{passive:true})
 }
-swipe($('.photos'),show);swipe($('.hero'),change)
+swipe($('.photos'),show)
