@@ -102,3 +102,21 @@ function arrows(){const [a,b]=all('.turn button');a.disabled=shelf.scrollLeft<2;
 all('.filters button').forEach((b,i)=>b.onclick=()=>catalog(i))
 all('.turn button').forEach((b,i)=>b.onclick=()=>shelf.scrollBy({left:(i?1:-1)*(shelf.firstChild.offsetWidth+16)*Math.max(1,Math.floor(shelf.clientWidth/(shelf.firstChild.offsetWidth+16))),behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'}))
 shelf.onscroll=arrows;window.addEventListener('resize',arrows);catalog(0)
+const trigger=$('#menu'),links=$('#sections')
+function toggleNav(on){
+ trigger.setAttribute('aria-expanded',on)
+ links.classList.toggle('open',on)
+}
+trigger.onclick=()=>toggleNav(!links.classList.contains('open'))
+document.addEventListener('click',e=>{if(!trigger.contains(e.target))toggleNav(false)})
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&links.classList.contains('open')){toggleNav(false);trigger.focus()}})
+document.addEventListener('focusin',e=>{if(!e.target.closest('header'))toggleNav(false)})
+function swipe(el,move){
+ let start
+ el.addEventListener('touchstart',e=>{start=e.touches.length===1?e.touches[0]:null},{passive:true})
+ el.addEventListener('touchend',e=>{if(!start)return
+ const dx=e.changedTouches[0].clientX-start.clientX,dy=e.changedTouches[0].clientY-start.clientY
+ if(Math.abs(dx)>55&&Math.abs(dx)>Math.abs(dy)*1.6)move(-Math.sign(dx))
+ start=null},{passive:true})
+}
+swipe($('.photos'),show);swipe($('.hero'),change)
