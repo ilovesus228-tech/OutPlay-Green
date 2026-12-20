@@ -5,7 +5,7 @@
   const mask=document.createElement('canvas'), ink=mask.getContext('2d');
   const video=document.querySelector('.club-video');
   if(!stage||!ctx||!ink||!video)return;
-  const poster=new Image(); poster.src=new URL('assets/photo-1.webp',document.currentScript.src).href;
+  const poster=new Image(); poster.src=new URL('photo-1.webp',document.currentScript.src).href;
   let width=0,height=0,ratio=1,spacing=0,frame=0,elapsed=0;
   let titles=[['OUTPLAY GREEN'],['ИГРАЙ НА СВОЁМ','УРОВНЕ']];
   const period=3900,startedAt=performance.now();
