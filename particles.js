@@ -8,19 +8,20 @@
   // Central motion settings: no animated layout properties.
   const motion = Object.freeze({
     spring: 15, damping: 0.82, radius: 90, strength: 0.85,
-    swirl: 0.24, maxDpr: 2, settle: 0.075, maxStep: 2, introDuration: 1660, dotDelay: 160, burstDelay: 290, outwardDelay: 570, particleTime: 700
+    swirl: 0.24, maxDpr: 2, settle: 0.075, maxStep: 2, introDuration: 1040, dotDelay: 0, burstDelay: 45, outwardDelay: 275, particleTime: 630
   });
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const lowEnd = (navigator.hardwareConcurrency || 8) <= 4;
   const mask = document.createElement('canvas');
   const maskCtx = mask.getContext('2d', { willReadFrequently: true });
   if (!maskCtx) return;
+  root.parentElement.classList.add('ready');
   let points = [], w = 0, h = 0, pitch = 5, square = 4;
   let drawLeft=0, drawTop=0, drawWidth=0, drawHeight=0;
   let previousGeometry="";
   let frame = 0, last = 0, inView = true;
   let introStart = null, introDone = false, firstBuild = true, introElapsed = 0;
-  const hero = root.closest('.asdg-hero');
+  const hero = root.closest('.hero');
   const rand=(n)=>{const a=Math.sin(n*127.1+311.7)*43758.5453;return a-Math.floor(a);};
   let rect = null;
   let suppressHoverUntil = 0;
@@ -60,7 +61,7 @@
     mask.height = Math.ceil(h);
     pitch = Math.max(2.35, Math.min(7, w / (lowEnd ? 145 : 212)));
     square = pitch * 0.79;
-    const lines = w < 640 ? ['OUTPLAY','GREEN'] : ['OUTPLAY GREEN'];
+    const lines = ['OUTPLAY','GREEN'];
     const font = size => '900 ' + size + 'px "Arial Black", Arial, sans-serif';
     function lineWidth(line, size) {
       maskCtx.font = font(size);
@@ -96,11 +97,11 @@
         if (a > 115) {
           const n=points.length+1, edge=Math.abs(px-w/2)/(w*.48);
           points.push({ x:px, y:py, dx:0, dy:0, vx:0, vy:0,
-            delay:motion.burstDelay+edge*motion.outwardDelay+rand(n)*100,
+            delay:motion.burstDelay+edge*motion.outwardDelay+rand(n)*60,
             jitterX:(rand(n+9000)-.5)*Math.min(130,w*.20),
             jitterY:(rand(n+17000)-.5)*Math.min(130,h*.32),
-            spin:(rand(n+24000)-.5)*Math.PI*2,
-            phase:rand(n+32000)*Math.PI*2 });
+            
+             });
         }
       }
     }
@@ -130,23 +131,16 @@
       ctx.fillRect(w/2-square/2,h/2-square/2,square,square);
     }
     if(elapsed < motion.burstDelay) return;
-    ctx.beginPath();
-    for(const p of points) {
-      const t=Math.max(0,Math.min(1,(elapsed-p.delay)/motion.particleTime));
+    const cx=w*.5,cy=h*.5;
+    for(const p of points){
+      const t=(elapsed-p.delay)/motion.particleTime;
       if(t<=0)continue;
-      // The centre leads, the outer letters follow. A scattered cloud
-      // converges to the regular grid as its rotation and noise decay.
-      const progress=1-Math.pow(1-t,3.8);
-      const envelope=Math.sin(Math.PI*t)*Math.pow(1-t,1.35)*1.6;
-      const x=w/2+(p.x-w/2)*progress+p.jitterX*envelope+Math.sin(t*13+p.phase)*pitch*2.7*envelope;
-      const y=h/2+(p.y-h/2)*progress+p.jitterY*envelope+Math.cos(t*11+p.phase)*pitch*2.7*envelope;
-      const angle=p.spin*envelope;
-      const half=square*.5*(.7+.3*progress);
-      const c=Math.cos(angle)*half, sn=Math.sin(angle)*half;
-      ctx.moveTo(x-c+sn,y-sn-c);ctx.lineTo(x+c+sn,y+sn-c);
-      ctx.lineTo(x+c-sn,y+sn+c);ctx.lineTo(x-c-sn,y-sn+c);ctx.closePath();
+      if(t>=1){ctx.fillRect(p.x-square*.5,p.y-square*.5,square,square);continue}
+      const u=1-t, progress=1-u*u*u, wave=6*t*u*u;
+      const size=square*(.55+.45*progress);
+      ctx.fillRect(cx+(p.x-cx)*progress+p.jitterX*wave-size*.5,
+                   cy+(p.y-cy)*progress+p.jitterY*wave-size*.5,size,size);
     }
-    ctx.fill();
   }
   function animateIntro(now) {
     frame=0;
